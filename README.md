@@ -1,4 +1,4 @@
-**Document Intelligence - Latest**
+Document Intelligence - Latest
 A comprehensive document processing and analysis platform built with FastAPI, React, and Azure AI services. This application provides intelligent document processing, searchable PDF generation, and medical document analysis capabilities.
 
 Features
@@ -25,31 +25,6 @@ Vector-based document search
 Real-time document processing
 
 RESTful API endpoints
-
-Modern React UI interface
-
-Project Structure
-Latest/
-├── humana-api/              # Main FastAPI backend service
-│   ├── api/                 # API route handlers
-│   ├── core/                # Core configuration and database
-│   ├── models/              # Data models and schemas
-│   ├── services/            # Business logic services
-│   ├── utils/               # Utility functions and helpers
-│   └── main.py              # FastAPI application entry point
-├── humana-ui/               # React frontend application
-│   └── humana-ui/
-│       ├── src/             # React source code
-│       ├── public/          # Static assets
-│       └── package.json     # Node.js dependencies
-├── searchable/              # Searchable PDF service
-│   ├── app.py               # FastAPI app for PDF processing
-│   ├── utils.py             # PDF processing utilities
-│   └── output/              # Generated PDF outputs
-└── requirements.txt         # Python dependencies
-
-Copy
-Technology Stack
 Backend
 FastAPI - Modern Python web framework
 
@@ -61,7 +36,7 @@ PyMuPDF (fitz) - PDF manipulation
 
 FAISS - Vector similarity search
 
-SQLite - Database storage
+MongoDB - Database storage
 
 Pandas - Data processing
 
@@ -86,6 +61,8 @@ Prerequisites
 Python 3.8+
 
 Node.js 16+
+
+MongoDB (for humana-api service)
 
 Azure Account with Document Intelligence and OpenAI services
 
@@ -120,21 +97,28 @@ AZURE_OPENAI_ENDPOINT=your_openai_endpoint
 AZURE_OPENAI_DEPLOYMENT_NAME=your_deployment_name
 AZURE_OPENAI_EMBEDDING_DEPLOYMENT=text-embedding-ada-002
 
+# Database (for humana-api)
+MONGO_URI=mongodb://localhost:27017
+MEDIA_ROOT=outputs
+
 Copy
 Start the services
 
 Humana API Service:
 
 cd humana-api
-python main.py
-# Runs on http://localhost:8000
+# Using the batch script (Windows)
+manage_app.bat
+# Or manually
+uvicorn main:app --port 8009
+# Runs on http://localhost:8009
 
 Copy
 Searchable PDF Service:
 
 cd searchable
-python app.py
-# Runs on http://localhost:8001
+uvicorn app:app --port 8010
+# Runs on http://localhost:8010
 
 Copy
 Frontend Setup
@@ -155,7 +139,7 @@ npm start
 
 Copy
 API Endpoints
-Humana API Service (Port 8000)
+Humana API Service (Port 8009)
 Document Processing
 POST /upload/ - Upload and process documents
 
@@ -170,36 +154,52 @@ POST /analyze/{doc_id} - Analyze document content
 
 POST /search/ - Vector-based document search
 
-GET /icd-codes/{doc_id} - Extract ICD codes from medical documents
+POST /chat - Chat with documents using AI
+
+POST /insight - Get document insights
+
+POST /reflect - Reflect on document analysis
 
 Patient Management
 GET /patients/ - List all patients
 
 GET /patients/{patient_id}/documents - Get patient documents
 
-Searchable PDF Service (Port 8001)
+ICD Code Validation
+GET /icd/validate/{code} - Validate ICD-10 code
+
+POST /icd/extract/{doc_id} - Extract ICD codes from medical documents
+
+Health Check
+GET /health - Check service health status
+
+Searchable PDF Service (Port 8010)
 PDF Processing
 POST /process-pdf/ - Convert PDF to searchable format
 
-GET /pdf-bytes/{folder_name} - Download processed PDF
+GET /pdf-bytes/{folder_name} - Download processed PDF as bytes
 
-GET /results-json/{folder_name} - Get processing results
+GET /results-json/{folder_name} - Get processing results as JSON
+
+GET /json-file/{folder_name} - Download results as JSON file
 
 GET /list-results/ - List all processed documents
+
+GET /download/{request_id} - Download processed PDF file
 
 DELETE /delete-result/{folder_name} - Delete processed result
 
 Usage Examples
-Process a Document
+Process a Document (Humana API)
 import requests
 
 # Upload document for processing
 files = {'file': open('document.pdf', 'rb')}
-response = requests.post('http://localhost:8000/upload/', files=files)
+response = requests.post('http://localhost:8009/upload/', files=files)
 doc_id = response.json()['document_id']
 
 # Analyze the document
-analysis = requests.post(f'http://localhost:8000/analyze/{doc_id}')
+analysis = requests.post(f'http://localhost:8009/analyze/{doc_id}')
 print(analysis.json())
 
 Copy
@@ -207,13 +207,24 @@ python
 Create Searchable PDF
 # Convert PDF to searchable format
 files = {'file': open('document.pdf', 'rb')}
-response = requests.post('http://localhost:8001/process-pdf/', files=files)
+response = requests.post('http://localhost:8010/process-pdf/', files=files)
 folder_name = response.json()['request_id']
 
 # Download searchable PDF
-pdf_response = requests.get(f'http://localhost:8001/pdf-bytes/{folder_name}')
+pdf_response = requests.get(f'http://localhost:8010/pdf-bytes/{folder_name}')
 with open('searchable_document.pdf', 'wb') as f:
     f.write(pdf_response.content)
+
+Copy
+python
+Chat with Documents
+# Chat with uploaded documents
+chat_data = {
+    "message": "What are the key findings in this medical report?",
+    "document_ids": [doc_id]
+}
+response = requests.post('http://localhost:8009/chat', json=chat_data)
+print(response.json()['response'])
 
 Copy
 python
@@ -226,6 +237,8 @@ Document Classification - Categorize medical documents by type
 
 Compliance Validation - Ensure documents meet healthcare standards
 
+AI-powered Analysis - Get insights and summaries from medical documents
+
 Search Capabilities
 Vector Search - Semantic similarity search across documents
 
@@ -234,6 +247,26 @@ Full-text Search - Traditional keyword-based search
 Filtered Search - Search by document type, date, patient, etc.
 
 Fuzzy Matching - Handle typos and variations in search terms
+
+AI-powered Chat - Interactive document querying
+
+Service Management
+Windows Batch Scripts
+The humana-api service includes a Windows batch script for easy management:
+
+cd humana-api
+manage_app.bat
+
+Copy
+Options:
+
+Start Application (Port 8009)
+
+Stop Application (Kill processes on Port 8009)
+
+Check Port Status
+
+Exit
 
 Deployment
 Docker Deployment (Recommended)
@@ -247,6 +280,8 @@ Set up Python environment on server
 Configure environment variables
 
 Install dependencies
+
+Set up MongoDB database
 
 Run services with process manager (PM2, systemd, etc.)
 
